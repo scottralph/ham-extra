@@ -26,7 +26,7 @@ def render(rep: dict) -> str:
     total_q, est = rep["exam_size"], rep["estimated_exam_score"]
     cls, text = status(est, total_q)
     rows = []
-    for r in sorted(rep["by_subelement"], key=lambda r: r["subelement"]):
+    for r in sorted(rep["by_subelement"], key=lambda r: (r["subelement"] == "E0", r["subelement"])):
         eq, pts = r["exam_questions"], r["est_exam_points"]
         c, t = status(pts, eq)
         acc = "–" if r["accuracy"] is None else f'{round(100 * r["accuracy"])}%'
