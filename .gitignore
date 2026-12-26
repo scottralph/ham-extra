@@ -26,3 +26,6 @@ htmlcov/
 .vscode/
 data/progress.jsonl
 data/dashboard.html
+data/extra_pool.candidate.json
+data/raw/candidate/
+data/raw/.last_check

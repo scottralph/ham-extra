@@ -5,7 +5,8 @@ import random
 from .pool import Pool, is_calculation
 from .progress import MASTERED_BOX, now
 
-DUE_SHARE = 0.7  # at most this share of a session is reviews, so new material keeps flowing
+DUE_SHARE = 0.7      # at most this share of a session is reviews, so new material keeps flowing
+TROUBLE_SHARE = 0.25  # at most this share of a session is repeat-trouble questions: focus without hammering
 
 
 def pick(pool: Pool, st: dict, n: int, rng: random.Random = None, at=None, subelement=None, calc=False):
@@ -16,7 +17,16 @@ def pick(pool: Pool, st: dict, n: int, rng: random.Random = None, at=None, subel
     new = [i for i in ids if i not in st]
 
     max_due = n if not new else math.ceil(n * DUE_SHARE)
-    chosen = due[:max_due]
+    max_trouble = max(1, math.ceil(n * TROUBLE_SHARE))
+    chosen, trouble = [], 0
+    for i in due:
+        if len(chosen) >= max_due:
+            break
+        if st[i]["trouble"]:
+            if trouble >= max_trouble:
+                continue
+            trouble += 1
+        chosen.append(i)
 
     # New questions: choose the subelement in proportion to its exam weight, discounted by how
     # much of it is already mastered, so effort follows both the blueprint and your gaps.

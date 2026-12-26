@@ -10,6 +10,21 @@ Quiz the user from the Extra pool, grade each answer, and record it. All state l
 Questions are chosen by spaced repetition (missed and due questions first) and by the
 exam blueprint (more new questions from subelements that have more exam questions).
 
+## Before the first question
+
+1. Check for a pool update (quiet, at most weekly, never blocks studying):
+
+   ```bash
+   python3 scripts/fetch_pool.py --check
+   ```
+
+   If `status` is `update_available`, tell the user in one line and offer the `refresh-question-pool`
+   skill after the session. Do not change the pool mid-session. If `skipped`, `up_to_date` or
+   `unavailable`, say nothing.
+2. Run `python3 scripts/study.py stats` and read `pacing`. Open with one short line: days to the exam,
+   and whether the first pass is on plan (`first_pass_behind_by`). If they are behind, suggest the longer
+   session length. Don't lecture.
+
 ## Setup
 
 Ask how long they have if they didn't say (default 10 minutes). Roughly 1.5 questions per minute:
@@ -20,18 +35,23 @@ python3 scripts/study.py next --minutes 10
 ```
 
 Options: `-n COUNT` instead of minutes, `--subelement E5` to drill one area. For a full
-50-question practice exam (one question per group, pass is 37) use `python3 scripts/study.py exam`
-and record answers with `--mode exam`.
+50-question practice exam (one question per group, pass is 37) use `python3 scripts/study.py exam`;
+it returns an `exam_id`. Record each answer with `--mode exam --exam-id <exam_id>` so the score is
+kept in the exam history.
+
+Reviews include questions the user keeps missing ("trouble" questions), but the selector caps them at
+about a quarter of a session so it never hammers. When one of those comes up and they miss it again,
+offer a quick memory hook or mnemonic along with the explanation.
 
 The output has no answers; never look the answer up with `show` before the user has answered.
 
 ## Loop, one question at a time
 
-1. Show the question id, its status (new or review), the question text and choices A-D. If `figure` is set,
-   say which figure it needs (diagrams are in `data/raw/extra_figures.pdf`, figure E5-1 etc.) and ask them
-   to open it.
+1. Show the question id, its status (new or review), the question text and choices A-D. If `figure_file`
+   is set, send that PNG to the user with the SendUserFile tool (display "render") before asking, and
+   say which figure it is. If the file is missing, name the figure and point to `data/raw/extra_figures.pdf`.
 2. Wait for a letter. Accept "skip" (don't record it) or "stop" / "done" (end the session).
-3. Record it: `python3 scripts/study.py answer E1A01 B` (add `--mode exam` in exam mode).
+3. Record it: `python3 scripts/study.py answer E1A01 B` (in exam mode add `--mode exam --exam-id <exam_id>`).
 4. Reply in one or two lines: correct or incorrect, and the correct answer with its text. For a
    correct answer, just move on. Add at most a short memory hook if one is obviously useful.
 5. If incorrect, offer: "Want the explanation and derivation? (e) or next (enter)". Only explain when
@@ -70,4 +90,4 @@ number checked too, ask for it, then record the real answer with `answer` as usu
 When the set is finished or the user stops, run `python3 scripts/study.py stats` and give a short
 summary: questions answered, number correct, which subelements were weakest this session, the missed
 question ids (offer to explain any they skipped), and how many reviews are due. In exam mode, give the
-score out of 50 and whether it clears 37.
+score out of 50 and whether it clears 37, then compare with earlier mock exams (`exam_history` in `stats`).

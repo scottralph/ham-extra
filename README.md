@@ -32,10 +32,17 @@ Questions are chosen by spaced repetition (missed ones return sooner) and weight
 blueprint (50 questions, one per group; 37 to pass). Your history is stored in `data/progress.jsonl`,
 which is git-ignored so it stays private. The CLI behind the skills is `python3 scripts/study.py --help`.
 
+## Plan
+
+Target: be ready for the exam at Dayton Hamvention, May 21-23, 2027 (aim for May 14), studying 7 days a week.
+Dates and the study goal live in [data/config.json](data/config.json). Figure questions show their images from
+`data/figures/`. Explanations are saved in `data/explanations.json` and reused, with room for added detail.
+The pool is pinned: `python3 scripts/fetch_pool.py` shows what a new release changes and nothing is
+adopted until `--accept`.
+
 ## Status
 
-The core engine and skills are working. Figures and rendered math are not displayed yet; a web front end
-or notebook layer is still to be decided.
+The core engine, skills, figures and dashboard are working. All study is through Claude Code.
 
 ## License
 

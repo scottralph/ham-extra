@@ -14,6 +14,16 @@ def is_calculation(q) -> bool:
     return numeric and (bool(re.search(r"\d", q["question"])) or "calculate" in q["question"].lower())
 
 
+def ecfr_links(refs: str):
+    """Links to 47 CFR Part 97 sections cited in a question's refs, e.g. '97.305, 97.307(b)'."""
+    out = []
+    for r in re.findall(r"97\.\d+", refs or ""):
+        url = f"https://www.ecfr.gov/current/title-47/part-97/section-{r}"
+        if url not in out:
+            out.append(url)
+    return out
+
+
 class Pool:
     def __init__(self, path: Path = POOL_PATH):
         data = json.loads(Path(path).read_text())

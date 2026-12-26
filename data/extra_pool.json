@@ -4,7 +4,12 @@
   "source": {
     "page": "https://www.ncvec.org/index.php/2024-2028-extra-class-question-pool-release",
     "docx": "http://ncvec.org/downloads/2024-2028 Extra Class Question Pool and Syllabus Public Release with 4th Errata Feb 4 2026.docx",
-    "figures_pdf": "https://www.ncvec.org/downloads/Extra_Figures_2024-2028-1.pdf"
+    "figures_pdf": "https://www.ncvec.org/downloads/Extra_Figures_2024-2028-1.pdf",
+    "figure_pages": [
+      "https://www.ncvec.org/downloads/2024-2028 Amateur Extra Class Pool Diagrams_Page_1.jpg",
+      "https://www.ncvec.org/downloads/2024-2028 Amateur Extra Class Pool Diagrams_Page_2.jpg",
+      "https://www.ncvec.org/downloads/2024-2028 Amateur Extra Class Pool Diagrams_Page_3_V2.jpg"
+    ]
   },
   "document_title": "2024-2028 Extra Class Pool 4th Errata",
   "retrieved": "2026-12-26",

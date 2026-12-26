@@ -11,6 +11,8 @@ python3 scripts/study.py stats
 
 Present, briefly and in this order:
 
+0. **Countdown:** from `pacing`, days to the exam (Hamvention, May 21-23, 2027) and to the ready-by date, questions
+   still unseen, how many new questions a study day it takes to finish the first pass, and whether they are behind.
 1. **Readiness:** `estimated_exam_score` out of `exam_size`, against the pass score (`pass_score`, 37 of 50).
    The estimate treats each question's most recent result as the chance of getting it right and unseen
    questions as 25%, weighted by how many exam questions each subelement has. It is rough and
@@ -21,7 +23,9 @@ Present, briefly and in this order:
    Rank them by `exam_questions` times the share not mastered to name the 2 or 3 areas where time
    pays off most.
 4. **Formula practice:** if `formula_recall.attempts` is above zero, give its accuracy and question count.
-5. **Recently missed:** list `missed_recently` ids and offer to run `explain-question` or a focused session
+5. **Mock exams:** `exam_history` scores over time, if any.
+6. **Trouble questions:** the ids in `trouble` (missed repeatedly). Offer explanations or mnemonics for them.
+7. **Recently missed:** list `missed_recently` ids and offer to run `explain-question` or a focused session
    (`study-session` with `--subelement`).
 
 If there is no history yet, say so and suggest a first 10-minute session. Never edit `data/progress.jsonl` by hand.

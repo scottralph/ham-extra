@@ -4,25 +4,37 @@
     python3 scripts/study.py answer E1A01 B        grade and record an answer
     python3 scripts/study.py next --calc           only calculation questions (formula practice)
     python3 scripts/study.py formula E5B04 correct record formula-recall practice (not an exam answer)
+    python3 scripts/study.py explain E5B04         saved explanation, if any, plus rule links
+    python3 scripts/study.py explain-save E5B04    save explanation from stdin (--add appends detail)
     python3 scripts/study.py show E1A01            full question with answer and rule refs
     python3 scripts/study.py exam                  50-question mock exam (answers withheld)
     python3 scripts/study.py stats                 progress report
     python3 scripts/study.py dashboard             write data/dashboard.html (targets vs progress)
 """
 import argparse
+import datetime as dt
 import json
 import random
 import sys
 
-from . import dashboard, progress, report, selector
-from .pool import Pool
+from . import dashboard, explanations, progress, report, selector
+from .pool import ROOT, Pool, ecfr_links
 
 MINUTES_TO_QUESTIONS = 1.5  # ~40 s per question including feedback
 
 
+def figure_file(q):
+    if not q["figure"]:
+        return None
+    f = ROOT / "data" / "figures" / f"{q['figure']}.png"
+    return str(f) if f.exists() else None
+
+
 def public(q):
     """A question without its answer key."""
-    return {k: q[k] for k in ("id", "question", "choices", "figure", "subelement", "group")}
+    d = {k: q[k] for k in ("id", "question", "choices", "figure", "subelement", "group")}
+    d["figure_file"] = figure_file(q)
+    return d
 
 
 def main(argv=None):
@@ -38,6 +50,7 @@ def main(argv=None):
     p.add_argument("id")
     p.add_argument("choice")
     p.add_argument("--mode", default="study")
+    p.add_argument("--exam-id")
     p = sub.add_parser("formula")
     p.add_argument("id")
     p.add_argument("result", choices=["correct", "incorrect"])
@@ -46,6 +59,12 @@ def main(argv=None):
     p = sub.add_parser("exam")
     p.add_argument("--seed", type=int)
     sub.add_parser("stats")
+    p = sub.add_parser("explain")
+    p.add_argument("id")
+    p = sub.add_parser("explain-save", help="save an explanation read from stdin")
+    p.add_argument("id")
+    p.add_argument("--add", action="store_true", help="append more detail to the saved explanation")
+    p.add_argument("--source", action="append", default=[])
     sub.add_parser("dashboard")
     args = ap.parse_args(argv)
 
@@ -66,7 +85,7 @@ def main(argv=None):
         if not q or choice not in "ABCD" or len(choice) != 1:
             sys.exit(f"unknown question or choice: {args.id} {args.choice}")
         ok = choice == q["answer"]
-        progress.record(q["id"], choice, ok, mode=args.mode)
+        progress.record(q["id"], choice, ok, mode=args.mode, exam_id=args.exam_id)
         print(json.dumps({"id": q["id"], "correct": ok, "your_answer": choice, "correct_answer": q["answer"],
                           "correct_text": q["choices"][q["answer"]], "refs": q["refs"]}))
     elif args.cmd == "formula":
@@ -79,12 +98,27 @@ def main(argv=None):
         q = pool.questions.get(args.id.upper())
         if not q:
             sys.exit(f"unknown question: {args.id}")
-        print(json.dumps({**q, "group_title": pool.groups[q["group"]],
+        print(json.dumps({**q, "figure_file": figure_file(q), "ecfr_links": ecfr_links(q["refs"]), "group_title": pool.groups[q["group"]],
                           "subelement_title": pool.subelements[q["subelement"]]["title"]}, indent=1))
     elif args.cmd == "exam":
         ids = selector.mock_exam(pool, random.Random(args.seed))
-        print(json.dumps({"count": len(ids), "pass_score": report.PASS_SCORE,
+        print(json.dumps({"exam_id": dt.datetime.now().strftime("%Y%m%d-%H%M%S"), "count": len(ids), "pass_score": report.PASS_SCORE,
                           "questions": [public(pool.questions[i]) for i in ids]}, indent=1))
+    elif args.cmd == "explain":
+        q = pool.questions.get(args.id.upper())
+        if not q:
+            sys.exit(f"unknown question: {args.id}")
+        e = explanations.load().get(q["id"])
+        print(json.dumps({"id": q["id"], "saved": e, "ecfr_links": ecfr_links(q["refs"])}, indent=1))
+    elif args.cmd == "explain-save":
+        qid = args.id.upper()
+        if qid not in pool.questions:
+            sys.exit(f"unknown question: {args.id}")
+        text = sys.stdin.read().strip()
+        if not text:
+            sys.exit("no explanation text on stdin")
+        entry = explanations.save(qid, text, args.source, add=args.add)
+        print(json.dumps({"id": qid, "saved": True, "addenda": len(entry["addenda"])}))
     elif args.cmd == "stats":
         attempts = progress.load()
         print(json.dumps(report.build(pool, attempts, progress.state(attempts)), indent=1))

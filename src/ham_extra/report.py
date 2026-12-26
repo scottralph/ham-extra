@@ -1,6 +1,8 @@
 """Progress statistics by exam subelement."""
 import datetime as dt
 
+from . import config
+
 from .pool import Pool
 from .progress import MASTERED_BOX, now
 
@@ -8,8 +10,42 @@ PASS_SCORE = 37  # of 50 (74%)
 UNSEEN_P = 0.25  # chance of guessing an unseen question
 
 
-def build(pool: Pool, attempts: list, st: dict, at=None):
+def pacing(cfg: dict, total: int, seen: int, attempts: list, at):
+    """Plan to see every question once by `first_pass_days_before_ready`, then spend the rest reviewing."""
+    if not cfg.get("ready_by"):
+        return None
+    ready = dt.date.fromisoformat(cfg["ready_by"])
+    today = at.astimezone().date()
+    exam = dt.date.fromisoformat(cfg["exam_date"]) if cfg.get("exam_date") else ready
+    first_pass_end = ready - dt.timedelta(days=cfg["first_pass_days_before_ready"])
+    days_to_first_pass = max((first_pass_end - today).days, 0)
+    study_share = cfg["study_days_per_week"] / 7
+    study_days_left = max(1, round(days_to_first_pass * study_share))
+    unseen = total - seen
+    start = min((dt.date.fromisoformat(a["ts"][:10]) for a in attempts), default=today)
+    span = max((first_pass_end - start).days, 1)
+    planned_seen = min(total, round(total * ((today - start).days / span))) if attempts else 0
+    return {"exam_date": exam.isoformat(), "ready_by": ready.isoformat(),
+            "days_to_exam": (exam - today).days, "days_to_ready": (ready - today).days,
+            "first_pass_deadline": first_pass_end.isoformat(), "unseen": unseen,
+            "new_per_study_day_needed": 0 if not unseen else (unseen + study_days_left - 1) // study_days_left if days_to_first_pass else unseen,
+            "first_pass_behind_by": max(0, planned_seen - seen)}
+
+
+def exam_history(attempts: list, pass_score: int):
+    exams = {}
+    for a in attempts:
+        if a.get("mode") == "exam" and a.get("exam_id"):
+            e = exams.setdefault(a["exam_id"], {"date": a["ts"][:10], "answered": 0, "correct": 0})
+            e["answered"] += 1
+            e["correct"] += a["correct"]
+    return [{"exam_id": k, **v, "passed": v["correct"] >= pass_score and v["answered"] >= 50}
+            for k, v in sorted(exams.items())]
+
+
+def build(pool: Pool, attempts: list, st: dict, at=None, cfg: dict = None):
     at = at or now()
+    cfg = cfg if cfg is not None else config.load()
     week_ago = at - dt.timedelta(days=7)
     rows, expected = [], 0.0
     for code, s in pool.subelements.items():
@@ -28,6 +64,10 @@ def build(pool: Pool, attempts: list, st: dict, at=None):
     recent = [a for a in attempts if dt.datetime.fromisoformat(a["ts"]) >= week_ago]
     days = sorted({a["ts"][:10] for a in attempts})
     return {
+        "pacing": pacing(cfg, len(pool), len(st), attempts, at),
+        "goal_rate": cfg["goal_rate"],
+        "exam_history": exam_history(formula + attempts, PASS_SCORE),
+        "trouble": sorted(i for i, s in st.items() if s["trouble"]),
         "formula_recall": {"attempts": len(formula), "questions": len({a["id"] for a in formula}),
                            "accuracy": round(sum(a["correct"] for a in formula) / len(formula), 2) if formula else None},
         "total_questions": len(pool), "seen": len(st),

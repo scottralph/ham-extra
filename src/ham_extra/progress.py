@@ -16,6 +16,7 @@ PROGRESS_PATH = Path(os.environ.get("HAM_EXTRA_PROGRESS", ROOT / "data" / "progr
 # Days to wait before a question is due again, indexed by Leitner box (1..5).
 INTERVALS = {1: 1, 2: 2, 3: 4, 4: 8, 5: 16}
 MASTERED_BOX = 4
+TROUBLE_MAX_INTERVAL = 4  # days; trouble questions return sooner, but never every day
 
 
 def now():
@@ -29,11 +30,13 @@ def load(path: Path = None):
     return [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
 
 
-def record(qid, choice, correct, mode="study", path: Path = None, ts=None):
+def record(qid, choice, correct, mode="study", path: Path = None, ts=None, exam_id=None):
     path = Path(path or PROGRESS_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
     entry = {"ts": (ts or now()).isoformat(timespec="seconds"), "id": qid, "choice": choice,
              "correct": bool(correct), "mode": mode}
+    if exam_id:
+        entry["exam_id"] = exam_id
     with path.open("a") as f:
         f.write(json.dumps(entry) + "\n")
     return entry
@@ -45,12 +48,20 @@ def state(attempts):
     for a in attempts:
         if a.get("mode") == "formula":  # formula recall is tracked separately
             continue
-        s = out.setdefault(a["id"], {"box": 0, "attempts": 0, "correct": 0, "last_correct": None, "last": None})
+        s = out.setdefault(a["id"], {"box": 0, "attempts": 0, "correct": 0, "lapses": 0, "last_correct": None, "last": None})
         s["attempts"] += 1
         s["correct"] += a["correct"]
         s["last_correct"] = a["correct"]
         s["last"] = dt.datetime.fromisoformat(a["ts"])
-        s["box"] = min(max(s["box"], 1) + 1, 5) if a["correct"] else 1
+        if a["correct"]:
+            s["box"] = min(max(s["box"], 1) + 1, 5)
+        else:
+            s["lapses"] += 1
+            # a slip on a well-known question costs two boxes, not everything; a new miss starts at box 1
+            s["box"] = max(1, s["box"] - 2) if s["box"] >= 3 else 1
     for s in out.values():
-        s["due"] = s["last"] + dt.timedelta(days=INTERVALS[s["box"]])
+        # "Trouble": missed repeatedly and mostly wrong. Review these somewhat sooner, but selection caps how many.
+        s["trouble"] = s["lapses"] >= 3 or (s["attempts"] >= 4 and s["correct"] / s["attempts"] < 0.5)
+        days = INTERVALS[s["box"]]
+        s["due"] = s["last"] + dt.timedelta(days=min(days, TROUBLE_MAX_INTERVAL) if s["trouble"] else days)
     return out

@@ -76,3 +76,35 @@ def test_formula_mode_is_separate(tmp_path):
 def test_calc_filter():
     ids = selector.pick(pool, {}, 30, random.Random(0), calc=True)
     assert ids and all(__import__("ham_extra.pool", fromlist=["x"]).is_calculation(pool.questions[i]) for i in ids)
+
+
+def test_trouble_is_capped_per_session(tmp_path):
+    entries = []
+    for n, qid in enumerate(f"E1A{k:02d}" for k in range(1, 9)):
+        entries += [(qid, False, 0), (qid, True, 0), (qid, False, 0), (qid, False, 0)]  # 3 lapses -> trouble
+    st = log(tmp_path, entries)
+    assert all(st[i]["trouble"] for i in st)
+    ids = selector.pick(pool, st, 12, random.Random(0), at=T0 + dt.timedelta(days=30))
+    assert sum(1 for i in ids if i in st) <= 3  # ceil(12 * 0.25)
+
+
+def test_slip_on_known_question_costs_two_boxes(tmp_path):
+    st = log(tmp_path, [("E1A01", True, 0)] * 4 + [("E1A01", False, 1)])
+    assert st["E1A01"]["box"] == 3  # was box 5
+
+
+def test_exam_history_and_ecfr():
+    from ham_extra.pool import ecfr_links
+    att = [{"ts": "2026-02-01T00:00:00+00:00", "id": f"E1A{i:02d}", "choice": "A", "correct": i % 2 == 0,
+            "mode": "exam", "exam_id": "x"} for i in range(1, 11)]
+    h = report.exam_history(att, 37)
+    assert h == [{"exam_id": "x", "date": "2026-02-01", "answered": 10, "correct": 5, "passed": False}]
+    assert ecfr_links("97.305, 97.307(b)")[1].endswith("section-97.307")
+
+
+def test_explanations_roundtrip(tmp_path):
+    from ham_extra import explanations
+    p = tmp_path / "e.json"
+    explanations.save("E1A01", "base", ["https://a"], path=p)
+    e = explanations.save("E1A01", "more", ["https://b"], add=True, path=p)
+    assert e["text"] == "base" and e["addenda"][0]["text"] == "more" and len(e["sources"]) == 2
