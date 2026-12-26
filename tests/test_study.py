@@ -64,13 +64,24 @@ def test_dashboard_renders(tmp_path):
     assert "Pass line" in page and page.count("<tr>") == 11
 
 
-def test_formula_mode_is_separate(tmp_path):
+def test_unproven_formula_is_only_practice(tmp_path):
     path = tmp_path / "p.jsonl"
     progress.record("E5B04", "-", True, mode="formula", path=path)
     att = progress.load(path)
     assert progress.state(att) == {}
     r = report.build(pool, att, progress.state(att))
     assert r["formula_recall"]["attempts"] == 1 and r["attempts"] == 0
+
+
+def test_proven_formula_counts_as_review(tmp_path):
+    path = tmp_path / "p.jsonl"
+    for mode, ok, day in [("study", True, 0), ("formula", True, 2)]:
+        progress.record("E5B04", "-", ok, mode=mode, path=path, ts=T0 + dt.timedelta(days=day))
+    st = progress.state(progress.load(path))
+    assert st["E5B04"]["box"] == 3 and st["E5B04"]["proven"]
+    progress.record("E5B04", "-", False, mode="formula", path=path, ts=T0 + dt.timedelta(days=9))
+    st = progress.state(progress.load(path))
+    assert st["E5B04"]["box"] == 1 and not st["E5B04"]["proven"]  # must redo the calculation
 
 
 def test_calc_filter():

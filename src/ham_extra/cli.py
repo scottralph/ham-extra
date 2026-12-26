@@ -18,7 +18,7 @@ import random
 import sys
 
 from . import dashboard, explanations, progress, report, selector
-from .pool import ROOT, Pool, ecfr_links
+from .pool import ROOT, Pool, ecfr_links, is_calculation
 
 MINUTES_TO_QUESTIONS = 1.5  # ~40 s per question including feedback
 
@@ -77,6 +77,8 @@ def main(argv=None):
         for i in ids:
             d = public(pool.questions[i])
             d["status"] = "review" if i in st else "new"
+            # Proven calculations are reviewed by formula only; everything else by full answer.
+            d["ask_for"] = "formula" if is_calculation(pool.questions[i]) and st.get(i, {}).get("proven") else "answer"
             out.append(d)
         print(json.dumps({"count": len(out), "questions": out}, indent=1))
     elif args.cmd == "answer":
