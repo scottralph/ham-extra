@@ -2,6 +2,8 @@
 
     python3 scripts/study.py next -n 15            questions to study (answers withheld)
     python3 scripts/study.py answer E1A01 B        grade and record an answer
+    python3 scripts/study.py next --calc           only calculation questions (formula practice)
+    python3 scripts/study.py formula E5B04 correct record formula-recall practice (not an exam answer)
     python3 scripts/study.py show E1A01            full question with answer and rule refs
     python3 scripts/study.py exam                  50-question mock exam (answers withheld)
     python3 scripts/study.py stats                 progress report
@@ -30,11 +32,15 @@ def main(argv=None):
     p.add_argument("-n", type=int)
     p.add_argument("--minutes", type=int, help="session length; sets -n at ~1.5 questions/minute")
     p.add_argument("--subelement", help="limit to one subelement, e.g. E5")
+    p.add_argument("--calc", action="store_true", help="only questions that likely need a calculation")
     p.add_argument("--seed", type=int)
     p = sub.add_parser("answer")
     p.add_argument("id")
     p.add_argument("choice")
     p.add_argument("--mode", default="study")
+    p = sub.add_parser("formula")
+    p.add_argument("id")
+    p.add_argument("result", choices=["correct", "incorrect"])
     p = sub.add_parser("show")
     p.add_argument("id")
     p = sub.add_parser("exam")
@@ -47,7 +53,7 @@ def main(argv=None):
     if args.cmd == "next":
         n = args.n or round((args.minutes or 10) * MINUTES_TO_QUESTIONS)
         st = progress.state(progress.load())
-        ids = selector.pick(pool, st, n, random.Random(args.seed), subelement=args.subelement)
+        ids = selector.pick(pool, st, n, random.Random(args.seed), subelement=args.subelement, calc=args.calc)
         out = []
         for i in ids:
             d = public(pool.questions[i])
@@ -63,6 +69,12 @@ def main(argv=None):
         progress.record(q["id"], choice, ok, mode=args.mode)
         print(json.dumps({"id": q["id"], "correct": ok, "your_answer": choice, "correct_answer": q["answer"],
                           "correct_text": q["choices"][q["answer"]], "refs": q["refs"]}))
+    elif args.cmd == "formula":
+        q = pool.questions.get(args.id.upper())
+        if not q:
+            sys.exit(f"unknown question: {args.id}")
+        progress.record(q["id"], "-", args.result == "correct", mode="formula")
+        print(json.dumps({"id": q["id"], "recorded": f"formula {args.result}"}))
     elif args.cmd == "show":
         q = pool.questions.get(args.id.upper())
         if not q:

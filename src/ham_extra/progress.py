@@ -43,6 +43,8 @@ def state(attempts):
     """Per-question state: box, due datetime, attempts, correct count, last result."""
     out = {}
     for a in attempts:
+        if a.get("mode") == "formula":  # formula recall is tracked separately
+            continue
         s = out.setdefault(a["id"], {"box": 0, "attempts": 0, "correct": 0, "last_correct": None, "last": None})
         s["attempts"] += 1
         s["correct"] += a["correct"]

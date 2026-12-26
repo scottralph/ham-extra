@@ -1,10 +1,17 @@
 """Load the parsed Extra question pool (data/extra_pool.json)."""
 import json
 import os
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 POOL_PATH = Path(os.environ.get("HAM_EXTRA_POOL", ROOT / "data" / "extra_pool.json"))
+
+
+def is_calculation(q) -> bool:
+    """Likely needs a calculation: numeric answer choices and a number in the question (or 'calculate')."""
+    numeric = sum(bool(re.search(r"\d", c)) for c in q["choices"].values()) >= 3
+    return numeric and (bool(re.search(r"\d", q["question"])) or "calculate" in q["question"].lower())
 
 
 class Pool:

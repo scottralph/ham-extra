@@ -16,16 +16,20 @@ def build(pool: Pool, attempts: list, st: dict, at=None):
         qs = pool.by_subelement(code)
         seen = [q for q in qs if q["id"] in st]
         mastered = sum(1 for q in qs if st.get(q["id"], {}).get("box", 0) >= MASTERED_BOX)
-        att = [a for a in attempts if a["id"][:2] == code]
+        att = [a for a in attempts if a["id"][:2] == code and a.get("mode") != "formula"]
         p = sum((float(st[q["id"]]["last_correct"]) if q["id"] in st else UNSEEN_P) for q in qs) / len(qs)
         expected += s["exam_questions"] * p
         rows.append({"subelement": code, "title": s["title"], "exam_questions": s["exam_questions"],
                      "pool": len(qs), "seen": len(seen), "mastered": mastered,
                      "accuracy": round(sum(a["correct"] for a in att) / len(att), 2) if att else None,
                      "est_exam_points": round(s["exam_questions"] * p, 1)})
+    formula = [a for a in attempts if a.get("mode") == "formula"]
+    attempts = [a for a in attempts if a.get("mode") != "formula"]
     recent = [a for a in attempts if dt.datetime.fromisoformat(a["ts"]) >= week_ago]
     days = sorted({a["ts"][:10] for a in attempts})
     return {
+        "formula_recall": {"attempts": len(formula), "questions": len({a["id"] for a in formula}),
+                           "accuracy": round(sum(a["correct"] for a in formula) / len(formula), 2) if formula else None},
         "total_questions": len(pool), "seen": len(st),
         "mastered": sum(1 for s in st.values() if s["box"] >= MASTERED_BOX),
         "due_now": sum(1 for s in st.values() if s["due"] <= at),

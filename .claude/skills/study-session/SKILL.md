@@ -37,6 +37,34 @@ The output has no answers; never look the answer up with `show` before the user 
 5. If incorrect, offer: "Want the explanation and derivation? (e) or next (enter)". Only explain when
    asked, following the `explain-question` skill. In exam mode, hold all explanations until the end.
 
+## Formula mode (calculation questions)
+
+For math questions the goal can be knowing the right relationship, not grinding the arithmetic. When
+the user asks for formula practice (or a "formula session"), pull likely calculation questions:
+
+```bash
+python3 scripts/study.py next --calc --minutes 10
+```
+
+The filter is a heuristic. If a question turns out to be plain recall (a band edge, a rule, a number
+to memorize), skip it silently and use the next one. For each real calculation question:
+
+1. Show the question and the choices, but ask: "What relationship would you use? Write it as an equation."
+   Do not ask for the number.
+2. Judge their equation yourself. Accept any algebraically equivalent form (`R = V/I`, `V = I*R`,
+   `I = V/R`), any reasonable notation (`pi`, `π`, `sqrt`, `^`, `log10`), and any symbol names that
+   are clearly defined. Mark it incorrect for a wrong relationship, a missing term, a wrong factor
+   (for example `10 log` where `20 log` applies), or a wrong exponent. Units and setup count (for
+   example "convert kHz to Hz first") only if the user raised them.
+3. Say correct or incorrect in one line. If incorrect, give the right equation, define the symbols, and
+   note how it differs from theirs. Optionally offer to run the numbers (the `explain-question` skill).
+4. Record it: `python3 scripts/study.py formula E5B04 correct` (or `incorrect`).
+
+Formula results are logged separately from exam answers: they don't move a question through spaced
+repetition and don't change the exam-score estimate, since picking the right formula isn't the same as
+getting the exam question right. They show up under `formula_recall` in `stats`. If the user wants the
+number checked too, ask for it, then record the real answer with `answer` as usual.
+
 ## Wrap-up
 
 When the set is finished or the user stops, run `python3 scripts/study.py stats` and give a short

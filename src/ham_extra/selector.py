@@ -2,16 +2,16 @@
 import math
 import random
 
-from .pool import Pool
+from .pool import Pool, is_calculation
 from .progress import MASTERED_BOX, now
 
 DUE_SHARE = 0.7  # at most this share of a session is reviews, so new material keeps flowing
 
 
-def pick(pool: Pool, st: dict, n: int, rng: random.Random = None, at=None, subelement=None):
+def pick(pool: Pool, st: dict, n: int, rng: random.Random = None, at=None, subelement=None, calc=False):
     rng = rng or random.Random()
     at = at or now()
-    ids = [i for i, q in pool.questions.items() if subelement in (None, q["subelement"])]
+    ids = [i for i, q in pool.questions.items() if subelement in (None, q["subelement"]) and (not calc or is_calculation(q))]
     due = sorted((i for i in ids if i in st and st[i]["due"] <= at), key=lambda i: st[i]["due"])
     new = [i for i in ids if i not in st]
 

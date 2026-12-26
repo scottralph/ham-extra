@@ -23,7 +23,7 @@ Study happens through Claude Code skills, backed by a small Python engine in `sr
 
 | Skill | What it does |
 | --- | --- |
-| `study-session` | 10 to 30 minute quiz (or 50-question mock exam), one question at a time, records every answer |
+| `study-session` | 10 to 30 minute quiz (or 50-question mock exam), one question at a time, records every answer. Also a formula mode: for math questions, type the equation (e.g. `R = V/I`) instead of computing |
 | `explain-question` | On request, explains a missed question and derives the math |
 | `progress-report` | Estimated exam score, weak subelements, what to study next, plus an HTML dashboard of targets (`python3 scripts/study.py dashboard`) |
 | `refresh-question-pool` | Re-downloads and re-parses the pool |

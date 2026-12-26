@@ -20,7 +20,8 @@ Present, briefly and in this order:
 3. **By subelement:** a compact table of title, exam questions, seen / pool, mastered, accuracy.
    Rank them by `exam_questions` times the share not mastered to name the 2 or 3 areas where time
    pays off most.
-4. **Recently missed:** list `missed_recently` ids and offer to run `explain-question` or a focused session
+4. **Formula practice:** if `formula_recall.attempts` is above zero, give its accuracy and question count.
+5. **Recently missed:** list `missed_recently` ids and offer to run `explain-question` or a focused session
    (`study-session` with `--subelement`).
 
 If there is no history yet, say so and suggest a first 10-minute session. Never edit `data/progress.jsonl` by hand.

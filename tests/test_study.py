@@ -62,3 +62,17 @@ def test_dashboard_renders(tmp_path):
     att = progress.load(path)
     page = dashboard.render(report.build(pool, att, progress.state(att)))
     assert "Pass line" in page and page.count("<tr>") == 11
+
+
+def test_formula_mode_is_separate(tmp_path):
+    path = tmp_path / "p.jsonl"
+    progress.record("E5B04", "-", True, mode="formula", path=path)
+    att = progress.load(path)
+    assert progress.state(att) == {}
+    r = report.build(pool, att, progress.state(att))
+    assert r["formula_recall"]["attempts"] == 1 and r["attempts"] == 0
+
+
+def test_calc_filter():
+    ids = selector.pick(pool, {}, 30, random.Random(0), calc=True)
+    assert ids and all(__import__("ham_extra.pool", fromlist=["x"]).is_calculation(pool.questions[i]) for i in ids)
