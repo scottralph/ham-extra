@@ -24,3 +24,15 @@ Present, briefly and in this order:
    (`study-session` with `--subelement`).
 
 If there is no history yet, say so and suggest a first 10-minute session. Never edit `data/progress.jsonl` by hand.
+
+## Dashboard
+
+For a visual view of progress against targets (pass line 37/50, study goal 45/50, and the same
+74% / 90% targets scaled to each subelement), generate the page and tell the user where it is:
+
+```bash
+python3 scripts/study.py dashboard
+```
+
+It writes `data/dashboard.html` (git-ignored, self-contained, works offline). Offer to open it with
+the Browser pane or `open data/dashboard.html`.

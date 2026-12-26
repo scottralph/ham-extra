@@ -53,3 +53,12 @@ def test_report(tmp_path):
     att = progress.load(path)
     r = report.build(pool, att, progress.state(att))
     assert r["seen"] == 1 and r["missed_recently"] == ["E1A01"]
+
+
+def test_dashboard_renders(tmp_path):
+    from ham_extra import dashboard
+    path = tmp_path / "p.jsonl"
+    progress.record("E1A01", "A", True, path=path)
+    att = progress.load(path)
+    page = dashboard.render(report.build(pool, att, progress.state(att)))
+    assert "Pass line" in page and page.count("<tr>") == 11

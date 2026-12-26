@@ -5,13 +5,14 @@
     python3 scripts/study.py show E1A01            full question with answer and rule refs
     python3 scripts/study.py exam                  50-question mock exam (answers withheld)
     python3 scripts/study.py stats                 progress report
+    python3 scripts/study.py dashboard             write data/dashboard.html (targets vs progress)
 """
 import argparse
 import json
 import random
 import sys
 
-from . import progress, report, selector
+from . import dashboard, progress, report, selector
 from .pool import Pool
 
 MINUTES_TO_QUESTIONS = 1.5  # ~40 s per question including feedback
@@ -39,6 +40,7 @@ def main(argv=None):
     p = sub.add_parser("exam")
     p.add_argument("--seed", type=int)
     sub.add_parser("stats")
+    sub.add_parser("dashboard")
     args = ap.parse_args(argv)
 
     pool = Pool()
@@ -74,3 +76,8 @@ def main(argv=None):
     elif args.cmd == "stats":
         attempts = progress.load()
         print(json.dumps(report.build(pool, attempts, progress.state(attempts)), indent=1))
+    elif args.cmd == "dashboard":
+        attempts = progress.load()
+        out = progress.PROGRESS_PATH.with_name("dashboard.html")
+        out.write_text(dashboard.render(report.build(pool, attempts, progress.state(attempts))))
+        print(json.dumps({"written": str(out)}))

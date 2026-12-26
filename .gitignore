@@ -25,3 +25,4 @@ htmlcov/
 .idea/
 .vscode/
 data/progress.jsonl
+data/dashboard.html
