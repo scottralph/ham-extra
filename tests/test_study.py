@@ -119,3 +119,22 @@ def test_explanations_roundtrip(tmp_path):
     explanations.save("E1A01", "base", ["https://a"], path=p)
     e = explanations.save("E1A01", "more", ["https://b"], add=True, path=p)
     assert e["text"] == "base" and e["addenda"][0]["text"] == "more" and len(e["sources"]) == 2
+
+
+def test_new_quota_when_behind_pace():
+    # lots of due reviews, but the pace requires 6 new questions in a session of 10
+    st = {}
+    for k in range(1, 40):
+        st[f"E1A{k:02d}"] = {"box": 1, "due": T0, "trouble": False, "last_correct": True}
+    ids = selector.pick(pool, st, 10, random.Random(0), at=T0 + dt.timedelta(days=5), min_new=6)
+    assert sum(1 for i in ids if i not in st) == 6
+    ids = selector.pick(pool, st, 10, random.Random(0), at=T0 + dt.timedelta(days=5))
+    assert sum(1 for i in ids if i not in st) == 3  # default: at most 70% reviews
+
+
+def test_today_progress(tmp_path):
+    path = tmp_path / "p.jsonl"
+    progress.record("E1A01", "A", True, path=path)
+    att = progress.load(path)
+    r = report.build(pool, att, progress.state(att), cfg={"daily_questions": 10, "goal_rate": 0.9, "ready_by": None})
+    assert r["today"] == {"answered": 1, "goal": 10} and r["pacing"] is None

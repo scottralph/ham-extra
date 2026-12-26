@@ -17,7 +17,7 @@ import json
 import random
 import sys
 
-from . import dashboard, explanations, progress, report, selector
+from . import config, dashboard, explanations, progress, report, selector
 from .pool import ROOT, Pool, ecfr_links, is_calculation
 
 MINUTES_TO_QUESTIONS = 1.5  # ~40 s per question including feedback
@@ -41,7 +41,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("next")
-    p.add_argument("-n", type=int)
+    p.add_argument("-n", type=int, help="number of questions (default: daily_questions in data/config.json)")
     p.add_argument("--minutes", type=int, help="session length; sets -n at ~1.5 questions/minute")
     p.add_argument("--subelement", help="limit to one subelement, e.g. E5")
     p.add_argument("--calc", action="store_true", help="only questions that likely need a calculation")
@@ -70,9 +70,13 @@ def main(argv=None):
 
     pool = Pool()
     if args.cmd == "next":
-        n = args.n or round((args.minutes or 10) * MINUTES_TO_QUESTIONS)
-        st = progress.state(progress.load())
-        ids = selector.pick(pool, st, n, random.Random(args.seed), subelement=args.subelement, calc=args.calc)
+        cfg = config.load()
+        n = args.n or (round(args.minutes * MINUTES_TO_QUESTIONS) if args.minutes else cfg["daily_questions"])
+        attempts = progress.load()
+        st = progress.state(attempts)
+        pace = report.pacing(cfg, len(pool), len(st), attempts, progress.now())
+        ids = selector.pick(pool, st, n, random.Random(args.seed), subelement=args.subelement, calc=args.calc,
+                            min_new=pace["new_per_study_day_needed"] if pace and not args.subelement else 0)
         out = []
         for i in ids:
             d = public(pool.questions[i])

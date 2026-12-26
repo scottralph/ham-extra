@@ -42,7 +42,7 @@ def render(rep: dict) -> str:
         behind = f' <b class="tag below">{pc["first_pass_behind_by"]} behind plan</b>' if pc["first_pass_behind_by"] else ' <b class="tag goal">on plan</b>'
         pace = (f'<div class="panel"><b>Countdown:</b> {pc["days_to_exam"]} days to the exam ({pc["exam_date"]}), ready by {pc["ready_by"]} '
                 f'({pc["days_to_ready"]} days). First pass through the pool by {pc["first_pass_deadline"]}: '
-                f'<b>{pc["unseen"]}</b> unseen, about <b>{pc["new_per_study_day_needed"]}</b> new per study day.{behind}</div>')
+                f'<b>{pc["unseen"]}</b> unseen, about <b>{pc["new_per_study_day_needed"]}</b> new per study day (recent pace: <b>{pc.get("new_per_day_last_7", 0)}</b>).{behind}</div>')
     else:
         pace = ""
     eh = rep.get("exam_history") or []
@@ -81,7 +81,7 @@ th[scope=row] span{{color:var(--mut);font-weight:400}} .barcell{{width:22%;min-w
   <div class="sub" style="margin:0">Pass: <b>{rep["pass_score"]}</b><br>Goal: <b>{round(goal * total_q)}</b></div>
 </div>
 <div class="stats"><span>Seen <b>{rep["seen"]}/{rep["total_questions"]}</b></span><span>Mastered <b>{rep["mastered"]}</b></span>
-<span>Due now <b>{rep["due_now"]}</b></span><span>Study days <b>{rep["study_days"]}</b></span>
+<span>Today <b>{rep["today"]["answered"]}/{rep["today"]["goal"]}</b></span><span>Due now <b>{rep["due_now"]}</b></span><span>Study days <b>{rep["study_days"]}</b></span>
 <span>Last 7 days <b>{w["attempts"]}</b> answers, <b>{wk}</b> correct</span><span>Missed recently: <b>{html.escape(missed)}</b></span></div>
 {pace}{exams}
 <div class="scroll"><table><thead><tr><th>Subelement</th><th>Exam Qs</th><th>Pass target</th><th>Goal target</th><th>Estimated</th><th>Progress</th><th>Status</th><th>Seen</th><th>Mastered</th><th>Accuracy</th></tr></thead>

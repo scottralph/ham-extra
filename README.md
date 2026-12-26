@@ -34,6 +34,7 @@ which is git-ignored so it stays private. The CLI behind the skills is `python3 
 
 ## Plan
 
+Daily set: 10 questions (`daily_questions` in the config).
 Target: be ready for the exam at Dayton Hamvention, May 21-23, 2027 (aim for May 14), studying 7 days a week.
 Dates and the study goal live in [data/config.json](data/config.json). Figure questions show their images from
 `data/figures/`. Explanations are saved in `data/explanations.json` and reused, with room for added detail.

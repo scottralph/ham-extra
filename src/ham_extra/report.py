@@ -63,8 +63,17 @@ def build(pool: Pool, attempts: list, st: dict, at=None, cfg: dict = None):
     attempts = [a for a in attempts if a.get("mode") != "formula"]
     recent = [a for a in attempts if dt.datetime.fromisoformat(a["ts"]) >= week_ago]
     days = sorted({a["ts"][:10] for a in attempts})
+    today = at.astimezone().date()
+    answered_today = sum(1 for a in attempts if dt.datetime.fromisoformat(a["ts"]).astimezone().date() == today)
+    first_seen = {}
+    for a in attempts:
+        first_seen.setdefault(a["id"], dt.datetime.fromisoformat(a["ts"]))
+    pc = pacing(cfg, len(pool), len(st), attempts, at)
+    if pc:
+        pc["new_per_day_last_7"] = round(sum(1 for t in first_seen.values() if t >= week_ago) / 7, 1)
     return {
-        "pacing": pacing(cfg, len(pool), len(st), attempts, at),
+        "today": {"answered": answered_today, "goal": cfg["daily_questions"]},
+        "pacing": pc,
         "goal_rate": cfg["goal_rate"],
         "exam_history": exam_history(formula + attempts, PASS_SCORE),
         "trouble": sorted(i for i, s in st.items() if s["trouble"]),

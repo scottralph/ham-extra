@@ -21,16 +21,18 @@ exam blueprint (more new questions from subelements that have more exam question
    If `status` is `update_available`, tell the user in one line and offer the `refresh-question-pool`
    skill after the session. Do not change the pool mid-session. If `skipped`, `up_to_date` or
    `unavailable`, say nothing.
-2. Run `python3 scripts/study.py stats` and read `pacing`. Open with one short line: days to the exam,
+2. Run `python3 scripts/study.py stats` and read `today` and `pacing`. If they already answered today's target, say so and ask whether they want more. Otherwise open with one short line: days to the exam,
    and whether the first pass is on plan (`first_pass_behind_by`). If they are behind, suggest the longer
    session length. Don't lecture.
 
 ## Setup
 
-Ask how long they have if they didn't say (default 10 minutes). Roughly 1.5 questions per minute:
-10 min is about 15 questions, 30 min is about 45.
+The daily target is `daily_questions` in `data/config.json` (10). With no length given, run `next` with no
+options to get that many. If they name a length instead, use `--minutes` (about 1.5 questions a minute: 10 min is
+about 15 questions, 30 min is about 45). They can always keep going past the target; offer another batch at the end.
 
 ```bash
+python3 scripts/study.py next            # the daily set
 python3 scripts/study.py next --minutes 10
 ```
 

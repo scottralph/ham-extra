@@ -6,17 +6,18 @@ from .pool import Pool, is_calculation
 from .progress import MASTERED_BOX, now
 
 DUE_SHARE = 0.7      # at most this share of a session is reviews, so new material keeps flowing
+MAX_NEW_QUOTA = 0.6   # a pace-driven new-question quota never takes more than this share of a session
 TROUBLE_SHARE = 0.25  # at most this share of a session is repeat-trouble questions: focus without hammering
 
 
-def pick(pool: Pool, st: dict, n: int, rng: random.Random = None, at=None, subelement=None, calc=False):
+def pick(pool: Pool, st: dict, n: int, rng: random.Random = None, at=None, subelement=None, calc=False, min_new=0):
     rng = rng or random.Random()
     at = at or now()
     ids = [i for i, q in pool.questions.items() if subelement in (None, q["subelement"]) and (not calc or is_calculation(q))]
     due = sorted((i for i in ids if i in st and st[i]["due"] <= at), key=lambda i: st[i]["due"])
     new = [i for i in ids if i not in st]
 
-    max_due = n if not new else math.ceil(n * DUE_SHARE)
+    max_due = n if not new else min(math.ceil(n * DUE_SHARE), n - min(min_new, len(new), math.ceil(n * MAX_NEW_QUOTA)))
     max_trouble = max(1, math.ceil(n * TROUBLE_SHARE))
     chosen, trouble = [], 0
     for i in due:
