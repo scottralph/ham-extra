@@ -3,6 +3,9 @@
 Calculation questions: once answered correctly in full ("proven"), later reviews ask only for the
 formula (mode "formula"); a wrong formula un-proves it so the full calculation is asked again.
 
+An entry with mode "flag" is not an answer: it marks the question "unsure" (a guess, or the user wants
+another look), which resets it to the shortest review interval and halves its credit in the score estimate.
+
 The log (data/progress.jsonl, git-ignored) has one JSON object per answered question:
     {"ts": "2026-12-26T12:00:00+00:00", "id": "E1A01", "choice": "B", "correct": false, "mode": "study"}
 State is recomputed from the log, so the log is the single source of truth.
@@ -49,13 +52,19 @@ def state(attempts):
     """Per-question state: box, due datetime, attempts, correct count, last result."""
     out = {}
     for a in attempts:
+        if a.get("mode") == "flag":
+            # "unsure": review again in a day, don't let the last answer count as solid knowledge
+            if a["id"] in out:
+                out[a["id"]].update(box=1, unsure=True, last=dt.datetime.fromisoformat(a["ts"]))
+            continue
         formula = a.get("mode") == "formula"
         # A formula answer only counts once the calculation was "proven" by a correct full answer;
         # before that it is practice and is tracked separately (see report.formula_recall).
         if formula and not out.get(a["id"], {}).get("proven"):
             continue
         s = out.setdefault(a["id"], {"box": 0, "attempts": 0, "correct": 0, "lapses": 0, "proven": False,
-                                     "last_correct": None, "last": None})
+                                     "unsure": False, "last_correct": None, "last": None})
+        s["unsure"] = False  # a fresh answer clears an earlier flag
         if formula:
             s["proven"] = a["correct"]  # a wrong formula means: do the full calculation again next time
         elif a["correct"]:

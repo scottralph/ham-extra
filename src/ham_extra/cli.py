@@ -51,6 +51,9 @@ def main(argv=None):
     p.add_argument("choice")
     p.add_argument("--mode", default="study")
     p.add_argument("--exam-id")
+    p.add_argument("--unsure", action="store_true", help="a guess, or review it again soon")
+    p = sub.add_parser("flag", help="mark a question unsure so it returns in a day")
+    p.add_argument("id")
     p = sub.add_parser("formula")
     p.add_argument("id")
     p.add_argument("result", choices=["correct", "incorrect"])
@@ -92,8 +95,16 @@ def main(argv=None):
             sys.exit(f"unknown question or choice: {args.id} {args.choice}")
         ok = choice == q["answer"]
         progress.record(q["id"], choice, ok, mode=args.mode, exam_id=args.exam_id)
+        if args.unsure:
+            progress.record(q["id"], "-", ok, mode="flag")
         print(json.dumps({"id": q["id"], "correct": ok, "your_answer": choice, "correct_answer": q["answer"],
                           "correct_text": q["choices"][q["answer"]], "refs": q["refs"]}))
+    elif args.cmd == "flag":
+        q = pool.questions.get(args.id.upper())
+        if not q:
+            sys.exit(f"unknown question: {args.id}")
+        progress.record(q["id"], "-", True, mode="flag")
+        print(json.dumps({"id": q["id"], "flagged": "unsure; back for review in a day"}))
     elif args.cmd == "formula":
         q = pool.questions.get(args.id.upper())
         if not q:

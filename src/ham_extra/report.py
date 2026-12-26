@@ -10,6 +10,13 @@ PASS_SCORE = 37  # of 50 (74%)
 UNSEEN_P = 0.25  # chance of guessing an unseen question
 
 
+def credit(s):
+    """Expected chance of getting a question right: unseen = a guess, unsure = half credit."""
+    if s is None:
+        return UNSEEN_P
+    return 0.5 * s["last_correct"] if s.get("unsure") else float(s["last_correct"])
+
+
 def pacing(cfg: dict, total: int, seen: int, attempts: list, at):
     """Plan to see every question once by `first_pass_days_before_ready`, then spend the rest reviewing."""
     if not cfg.get("ready_by"):
@@ -52,15 +59,15 @@ def build(pool: Pool, attempts: list, st: dict, at=None, cfg: dict = None):
         qs = pool.by_subelement(code)
         seen = [q for q in qs if q["id"] in st]
         mastered = sum(1 for q in qs if st.get(q["id"], {}).get("box", 0) >= MASTERED_BOX)
-        att = [a for a in attempts if a["id"][:2] == code and a.get("mode") != "formula"]
-        p = sum((float(st[q["id"]]["last_correct"]) if q["id"] in st else UNSEEN_P) for q in qs) / len(qs)
+        att = [a for a in attempts if a["id"][:2] == code and a.get("mode") not in ("formula", "flag")]
+        p = sum(credit(st.get(q["id"])) for q in qs) / len(qs)
         expected += s["exam_questions"] * p
         rows.append({"subelement": code, "title": s["title"], "exam_questions": s["exam_questions"],
                      "pool": len(qs), "seen": len(seen), "mastered": mastered,
                      "accuracy": round(sum(a["correct"] for a in att) / len(att), 2) if att else None,
                      "est_exam_points": round(s["exam_questions"] * p, 1)})
     formula = [a for a in attempts if a.get("mode") == "formula"]
-    attempts = [a for a in attempts if a.get("mode") != "formula"]
+    attempts = [a for a in attempts if a.get("mode") not in ("formula", "flag")]
     recent = [a for a in attempts if dt.datetime.fromisoformat(a["ts"]) >= week_ago]
     days = sorted({a["ts"][:10] for a in attempts})
     today = at.astimezone().date()

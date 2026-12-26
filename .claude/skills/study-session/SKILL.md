@@ -53,7 +53,7 @@ The output has no answers; never look the answer up with `show` before the user 
    is set, send that PNG to the user with the SendUserFile tool (display "render") before asking, and
    say which figure it is. If the file is missing, name the figure and point to `data/raw/extra_figures.pdf`.
 2. Wait for a letter. Accept "skip" (don't record it) or "stop" / "done" (end the session).
-3. Record it: `python3 scripts/study.py answer E1A01 B` (in exam mode add `--mode exam --exam-id <exam_id>`).
+3. Record it: `python3 scripts/study.py answer E1A01 B`, adding `--unsure` when the user says they guessed, are unsure, or want it back soon (it returns in a day and earns half credit in the score estimate). To flag a question after the fact, `python3 scripts/study.py flag E1A01`. Also (in exam mode add `--mode exam --exam-id <exam_id>`).
 4. Reply in one or two lines: correct or incorrect, and the correct answer with its text. For a
    correct answer, just move on. Add at most a short memory hook if one is obviously useful.
 5. If incorrect, offer: "Want the explanation and derivation? (e) or next (enter)". Only explain when

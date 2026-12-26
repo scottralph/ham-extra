@@ -138,3 +138,18 @@ def test_today_progress(tmp_path):
     att = progress.load(path)
     r = report.build(pool, att, progress.state(att), cfg={"daily_questions": 10, "goal_rate": 0.9, "ready_by": None})
     assert r["today"] == {"answered": 1, "goal": 10} and r["pacing"] is None
+
+
+def test_unsure_flag(tmp_path):
+    path = tmp_path / "p.jsonl"
+    for ts_day, qid, ok in [(0, "E1A01", True), (0, "E1A01", True)]:
+        progress.record(qid, "A", ok, path=path, ts=T0 + dt.timedelta(days=ts_day))
+    progress.record("E1A01", "-", True, mode="flag", path=path, ts=T0 + dt.timedelta(days=1))
+    att = progress.load(path)
+    st = progress.state(att)
+    assert st["E1A01"]["box"] == 1 and st["E1A01"]["unsure"] and st["E1A01"]["attempts"] == 2
+    assert st["E1A01"]["due"] == T0 + dt.timedelta(days=2)
+    r = report.build(pool, att, st, cfg={"daily_questions": 10, "goal_rate": 0.9, "ready_by": None})
+    assert r["attempts"] == 2 and report.credit(st["E1A01"]) == 0.5
+    progress.record("E1A01", "A", True, path=path, ts=T0 + dt.timedelta(days=2))
+    assert not progress.state(progress.load(path))["E1A01"]["unsure"]  # a fresh answer clears it
