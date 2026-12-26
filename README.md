@@ -17,9 +17,25 @@ python3 scripts/fetch_pool.py
 In Claude Code, the project skill `refresh-question-pool` does this and reports what changed.
 Source files are kept in `data/raw/`.
 
+## Daily study
+
+Study happens through Claude Code skills, backed by a small Python engine in `src/ham_extra/`:
+
+| Skill | What it does |
+| --- | --- |
+| `study-session` | 10 to 30 minute quiz (or 50-question mock exam), one question at a time, records every answer |
+| `explain-question` | On request, explains a missed question and derives the math |
+| `progress-report` | Estimated exam score, weak subelements, what to study next |
+| `refresh-question-pool` | Re-downloads and re-parses the pool |
+
+Questions are chosen by spaced repetition (missed ones return sooner) and weighted by the real exam
+blueprint (50 questions, one per group; 37 to pass). Your history is stored in `data/progress.jsonl`,
+which is git-ignored so it stays private. The CLI behind the skills is `python3 scripts/study.py --help`.
+
 ## Status
 
-Early setup. The study app format (Python package vs. Jupyter notebook) is still to be decided.
+The core engine and skills are working. Figures and rendered math are not displayed yet; a web front end
+or notebook layer is still to be decided.
 
 ## License
 

@@ -1,0 +1,56 @@
+"""Choose what to study: due reviews first, new questions weighted by the exam blueprint."""
+import math
+import random
+
+from .pool import Pool
+from .progress import MASTERED_BOX, now
+
+DUE_SHARE = 0.7  # at most this share of a session is reviews, so new material keeps flowing
+
+
+def pick(pool: Pool, st: dict, n: int, rng: random.Random = None, at=None, subelement=None):
+    rng = rng or random.Random()
+    at = at or now()
+    ids = [i for i, q in pool.questions.items() if subelement in (None, q["subelement"])]
+    due = sorted((i for i in ids if i in st and st[i]["due"] <= at), key=lambda i: st[i]["due"])
+    new = [i for i in ids if i not in st]
+
+    max_due = n if not new else math.ceil(n * DUE_SHARE)
+    chosen = due[:max_due]
+
+    # New questions: choose the subelement in proportion to its exam weight, discounted by how
+    # much of it is already mastered, so effort follows both the blueprint and your gaps.
+    pools = {}
+    for i in new:
+        pools.setdefault(pool.questions[i]["subelement"], []).append(i)
+    for v in pools.values():
+        rng.shuffle(v)
+    while len(chosen) < n and pools:
+        codes = list(pools)
+        weights = []
+        for c in codes:
+            total = len(pool.by_subelement(c))
+            mastered = sum(1 for q in pool.by_subelement(c) if st.get(q["id"], {}).get("box", 0) >= MASTERED_BOX)
+            weights.append(pool.subelements[c]["exam_questions"] * (1 - mastered / total + 0.05))
+        c = rng.choices(codes, weights)[0]
+        chosen.append(pools[c].pop())
+        if not pools[c]:
+            del pools[c]
+
+    # Still short (small pool or little new material): top up with not-yet-due, lowest box first.
+    if len(chosen) < n:
+        rest = sorted((i for i in ids if i in st and i not in chosen), key=lambda i: (st[i]["box"], st[i]["due"]))
+        chosen += rest[: n - len(chosen)]
+    rng.shuffle(chosen)
+    return chosen
+
+
+def mock_exam(pool: Pool, rng: random.Random = None):
+    """One question from each group, as on the real exam (50 questions)."""
+    rng = rng or random.Random()
+    ids = []
+    for code, s in pool.subelements.items():
+        groups = sorted({q["group"] for q in pool.by_subelement(code)})
+        for g in groups:
+            ids.append(rng.choice(pool.by_group(g))["id"])
+    return ids
