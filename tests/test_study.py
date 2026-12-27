@@ -153,3 +153,11 @@ def test_unsure_flag(tmp_path):
     assert r["attempts"] == 2 and report.credit(st["E1A01"]) == 0.5
     progress.record("E1A01", "A", True, path=path, ts=T0 + dt.timedelta(days=2))
     assert not progress.state(progress.load(path))["E1A01"]["unsure"]  # a fresh answer clears it
+
+
+def test_single_questions_mix_new_and_review():
+    st = {f"E1A{k:02d}": {"box": 1, "due": T0, "trouble": False, "last_correct": True} for k in range(1, 40)}
+    at = T0 + dt.timedelta(days=5)
+    new = sum(1 for seed in range(400)
+              if selector.pick(pool, st, 1, random.Random(seed), at=at, min_new=0.5)[0] not in st)
+    assert 140 < new < 260  # about half

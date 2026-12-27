@@ -53,6 +53,11 @@
   "sources": [],
   "addenda": []
  },
+ "E7E03": {
+  "text": "A frequency discriminator is an FM detector: a circuit that converts changes in a signal's frequency into changes in voltage. Its output voltage is proportional to how far the incoming frequency is above or below the center (carrier) frequency, so the recovered voltage follows the original audio. That is choice D.\n\nCommon types are the Foster-Seeley discriminator, the ratio detector and the quadrature detector. A phase-locked loop can also be used as an FM detector.\n\nWhy the others are wrong: an FM generator (A) is a modulator, such as a reactance modulator or a VCO, and works in the opposite direction. Filtering adjacent signals (B) is the job of a filter or a selectivity stage. An automatic band-switching circuit (C) is unrelated.\n\nMemory hook: detector for each mode. FM uses a discriminator (frequency to voltage). SSB uses a product detector. AM uses an envelope detector. Discriminator = discriminates (reads) frequency.",
+  "sources": [],
+  "addenda": []
+ },
  "E7F02": {
   "text": "An adaptive filter is a DSP filter that continually adjusts its own coefficients to the signal it is receiving. Used for noise reduction on SSB, it takes advantage of a difference between voice and noise: speech is correlated (it has structure and repeating patterns over short spans), while noise is random. The filter learns to predict the structured part and passes it, and the unpredictable part is suppressed. Because it keeps re-adapting, it keeps working as the signal, the noise and the band conditions change. The same idea powers automatic notch filters that remove a steady carrier or whistle.\n\nWhy the others are wrong: a crystal-lattice filter is a fixed analog IF filter made of crystals, not a digital signal processing filter. A Hilbert-transform filter produces a 90 degree phase shift across the audio band; it is used to generate and demodulate SSB (the phasing method), not to remove noise. A \"phase-inverting filter\" is not a standard DSP filter type.\n\nMemory hook: noise that changes, so the filter that adapts. DSP noise reduction on SSB means adaptive filter. Hilbert means 90 degrees, so think SSB generation, not noise removal.",
   "sources": [],

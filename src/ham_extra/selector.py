@@ -17,7 +17,11 @@ def pick(pool: Pool, st: dict, n: int, rng: random.Random = None, at=None, subel
     due = sorted((i for i in ids if i in st and st[i]["due"] <= at), key=lambda i: st[i]["due"])
     new = [i for i in ids if i not in st]
 
-    max_due = n if not new else min(math.ceil(n * DUE_SHARE), n - min(min_new, len(new), math.floor(n * MAX_NEW_QUOTA)))
+    # The pace quota may be fractional (a single question is "half a new question"), so round it
+    # randomly: over many single questions the mix of new and review matches the quota.
+    quota = min(min_new, n * MAX_NEW_QUOTA)
+    quota = math.floor(quota) + (rng.random() < quota - math.floor(quota))
+    max_due = n if not new else min(math.ceil(n * DUE_SHARE), n - min(quota, len(new)))
     max_trouble = max(1, math.ceil(n * TROUBLE_SHARE))
     chosen, trouble = [], 0
     for i in due:
