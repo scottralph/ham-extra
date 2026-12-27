@@ -17,7 +17,7 @@ import json
 import random
 import sys
 
-from . import config, dashboard, explanations, progress, report, selector
+from . import config, dashboard, explanations, progress, report, selector, shuffle
 from .pool import ROOT, Pool, ecfr_links, is_calculation
 
 MINUTES_TO_QUESTIONS = 1.5  # ~40 s per question including feedback
@@ -30,9 +30,16 @@ def figure_file(q):
     return str(f) if f.exists() else None
 
 
-def public(q):
-    """A question without its answer key."""
+def shown_order(q, attempts, cfg=None):
+    cfg = cfg or config.load()
+    return shuffle.order(q, shuffle.attempts_so_far(attempts, q["id"]), cfg["shuffle_choices"])
+
+
+def public(q, shown=None):
+    """A question without its answer key, choices lettered in display order."""
     d = {k: q[k] for k in ("id", "question", "choices", "figure", "subelement", "group")}
+    if shown:
+        d["choices"] = shuffle.display(q, shown)
     d["figure_file"] = figure_file(q)
     return d
 
@@ -83,7 +90,7 @@ def main(argv=None):
                             if pace and not args.subelement else 0)
         out = []
         for i in ids:
-            d = public(pool.questions[i])
+            d = public(pool.questions[i], shown_order(pool.questions[i], attempts, cfg))
             d["status"] = "review" if i in st else "new"
             # Proven calculations are reviewed by formula only; everything else by full answer.
             d["ask_for"] = "formula" if is_calculation(pool.questions[i]) and st.get(i, {}).get("proven") else "answer"
@@ -94,11 +101,14 @@ def main(argv=None):
         choice = args.choice.upper()
         if not q or choice not in "ABCD" or len(choice) != 1:
             sys.exit(f"unknown question or choice: {args.id} {args.choice}")
-        ok = choice == q["answer"]
-        progress.record(q["id"], choice, ok, mode=args.mode, exam_id=args.exam_id)
+        shown = shown_order(q, progress.load())
+        pool_choice = shuffle.to_pool(shown, choice)  # progress stores the pool's letter
+        ok = pool_choice == q["answer"]
+        progress.record(q["id"], pool_choice, ok, mode=args.mode, exam_id=args.exam_id)
         if args.unsure:
             progress.record(q["id"], "-", ok, mode="flag")
-        print(json.dumps({"id": q["id"], "correct": ok, "your_answer": choice, "correct_answer": q["answer"],
+        print(json.dumps({"id": q["id"], "correct": ok, "your_answer": choice,
+                          "correct_answer": shuffle.to_display(shown, q["answer"]),
                           "correct_text": q["choices"][q["answer"]], "refs": q["refs"]}))
     elif args.cmd == "flag":
         q = pool.questions.get(args.id.upper())
@@ -120,8 +130,9 @@ def main(argv=None):
                           "subelement_title": pool.subelements[q["subelement"]]["title"]}, indent=1))
     elif args.cmd == "exam":
         ids = selector.mock_exam(pool, random.Random(args.seed))
+        attempts = progress.load()
         print(json.dumps({"exam_id": dt.datetime.now().strftime("%Y%m%d-%H%M%S"), "count": len(ids), "pass_score": report.PASS_SCORE,
-                          "questions": [public(pool.questions[i]) for i in ids]}, indent=1))
+                          "questions": [public(pool.questions[i], shown_order(pool.questions[i], attempts)) for i in ids]}, indent=1))
     elif args.cmd == "explain":
         q = pool.questions.get(args.id.upper())
         if not q:

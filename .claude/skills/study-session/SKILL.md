@@ -47,6 +47,8 @@ offer a quick memory hook or mnemonic along with the explanation.
 
 The output has no answers; never look the answer up with `show` before the user has answered.
 
+Choices are shuffled when shown (`shuffle_choices` in `data/config.json`), because real exams may scramble them. Always use the letters in `next` output and the `answer` result; `show` and the explanations use the pool's own order, so refer to answers by their text, not their letter, when explaining.
+
 ## Loop, one question at a time
 
 1. Show the question id, its status (new or review), the question text and choices A-D. If `figure_file`

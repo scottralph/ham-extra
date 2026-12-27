@@ -161,3 +161,16 @@ def test_single_questions_mix_new_and_review():
     new = sum(1 for seed in range(400)
               if selector.pick(pool, st, 1, random.Random(seed), at=at, min_new=0.5)[0] not in st)
     assert 140 < new < 260  # about half
+
+
+def test_shuffle_round_trip_and_stability():
+    from ham_extra import shuffle
+    q = next(iter(pool.questions.values()))
+    shown = shuffle.order(q, 0)
+    assert sorted(shown) == list("ABCD") and shown == shuffle.order(q, 0)
+    assert shuffle.order(q, 0, enabled=False) == list("ABCD")
+    shown_choices = shuffle.display(q, shown)
+    # the text shown under the displayed answer letter is the pool's correct text
+    d = shuffle.to_display(shown, q["answer"])
+    assert shown_choices[d] == q["choices"][q["answer"]]
+    assert shuffle.to_pool(shown, d) == q["answer"]
