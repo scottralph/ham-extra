@@ -82,9 +82,9 @@ th[scope=row] span{{color:var(--mut);font-weight:400}} .barcell{{width:22%;min-w
 <h1>Amateur Extra: progress against targets</h1>
 <p class="sub">Estimated points on a {total_q}-question exam. Taller bar markers show the pass line ({round(PASS_RATE * 100)}%) and your study goal ({round(goal * 100)}%).</p>
 <div class="hero">
-  <div><div class="big">{est:.1f}<small> / {total_q}</small></div><b class="tag {cls}">{text}</b></div>
+  <div><div class="big">{est:.1f}<small> / {total_q} &middot; {est / total_q * 100:.0f}%</small></div><b class="tag {cls}">{text}</b></div>
   {bar(est, total_q, "Overall", goal)}
-  <div class="sub" style="margin:0">Pass: <b>{rep["pass_score"]}</b><br>Goal: <b>{round(goal * total_q)}</b></div>
+  <div class="sub" style="margin:0">Pass: <b>{rep["pass_score"]}</b> &middot; <b>{rep["pass_score"] / total_q * 100:.0f}%</b><br>Goal: <b>{round(goal * total_q)}</b> &middot; <b>{goal * 100:.0f}%</b></div>
 </div>
 <div class="stats"><span>Seen <b>{rep["seen"]}/{rep["total_questions"]}</b></span><span>Mastered <b>{rep["mastered"]}</b></span>
 <span>Today <b>{rep["today"]["answered"]}/{rep["today"]["goal"]}</b></span>{new_today}<span>Due now <b>{rep["due_now"]}</b></span><span>Study days <b>{rep["study_days"]}</b></span>
