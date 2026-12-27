@@ -61,7 +61,7 @@ def test_dashboard_renders(tmp_path):
     progress.record("E1A01", "A", True, path=path)
     att = progress.load(path)
     page = dashboard.render(report.build(pool, att, progress.state(att)))
-    assert "Pass line" in page and page.count("<tr>") == 11
+    assert "Pass line" in page and page.count("<tr>") >= 11 and "Questions seen vs plan" in page
 
 
 def test_unproven_formula_is_only_practice(tmp_path):

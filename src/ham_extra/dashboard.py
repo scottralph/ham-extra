@@ -1,6 +1,8 @@
 """Static, self-contained HTML dashboard of progress against exam targets."""
 import html
 
+from . import charts
+
 PASS_RATE = 37 / 50   # 74%: the real passing line
 GOAL_RATE = 0.90      # study goal: a safety margin above the pass line
 
@@ -48,6 +50,7 @@ def render(rep: dict) -> str:
     eh = rep.get("exam_history") or []
     exams = ("<div class=\"panel\"><b>Mock exams:</b> " + "; ".join(
         f'{e["date"]} {e["correct"]}/{e["answered"]} {"pass" if e["passed"] else "not yet"}' for e in eh) + "</div>") if eh else ""
+    pace_charts = charts.render(rep)
     missed = ", ".join(rep["missed_recently"]) or "none"
     w = rep["last_7_days"]
     wk = "–" if w["accuracy"] is None else f'{round(100 * w["accuracy"])}%'
@@ -84,6 +87,7 @@ th[scope=row] span{{color:var(--mut);font-weight:400}} .barcell{{width:22%;min-w
 <span>Today <b>{rep["today"]["answered"]}/{rep["today"]["goal"]}</b></span><span>Due now <b>{rep["due_now"]}</b></span><span>Study days <b>{rep["study_days"]}</b></span>
 <span>Last 7 days <b>{w["attempts"]}</b> answers, <b>{wk}</b> correct</span><span>Missed recently: <b>{html.escape(missed)}</b></span></div>
 {pace}{exams}
+{pace_charts}
 <div class="scroll"><table><thead><tr><th>Subelement</th><th>Exam Qs</th><th>Pass target</th><th>Goal target</th><th>Estimated</th><th>Progress</th><th>Status</th><th>Seen</th><th>Mastered</th><th>Accuracy</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
 <p class="legend">Estimate: each question's latest result counts as its chance of being right; unseen questions count as a 25% guess.

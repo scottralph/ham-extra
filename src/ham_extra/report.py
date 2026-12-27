@@ -1,5 +1,6 @@
 """Progress statistics by exam subelement."""
 import datetime as dt
+import math
 
 from . import config
 
@@ -37,6 +38,25 @@ def pacing(cfg: dict, total: int, seen: int, attempts: list, at):
             "first_pass_deadline": first_pass_end.isoformat(), "unseen": unseen,
             "new_per_study_day_needed": 0 if not unseen else (unseen + study_days_left - 1) // study_days_left if days_to_first_pass else unseen,
             "first_pass_behind_by": max(0, planned_seen - seen)}
+
+
+def daily_series(attempts, pool, pc, today):
+    """Per local day: answers that day and the cumulative number of distinct questions seen."""
+    if not attempts:
+        return [], None, None
+    per_day, first_day = {}, {}
+    for a in attempts:
+        d = dt.datetime.fromisoformat(a["ts"]).astimezone().date()
+        per_day[d] = per_day.get(d, 0) + 1
+        first_day.setdefault(a["id"], d)
+    start = min(per_day)
+    rows, d = [], start
+    while d <= today:
+        rows.append({"date": d.isoformat(), "answered": per_day.get(d, 0),
+                     "seen": sum(1 for f in first_day.values() if f <= d)})
+        d += dt.timedelta(days=1)
+    plan = {"start": start.isoformat(), "end": pc["first_pass_deadline"], "total": len(pool)} if pc else None
+    return rows, plan, None
 
 
 def exam_history(attempts: list, pass_score: int):
@@ -78,7 +98,16 @@ def build(pool: Pool, attempts: list, st: dict, at=None, cfg: dict = None):
     pc = pacing(cfg, len(pool), len(st), attempts, at)
     if pc:
         pc["new_per_day_last_7"] = round(sum(1 for t in first_seen.values() if t >= week_ago) / 7, 1)
+    daily, plan, projection = daily_series(attempts, pool, pc, today)
+    if pc and daily:
+        rate = pc["new_per_day_last_7"]
+        projection = {"rate": rate, "finish": None}
+        if rate > 0 and pc["unseen"] > 0:
+            projection["finish"] = f"{today + dt.timedelta(days=math.ceil(pc['unseen'] / rate)):%b %d}".replace(" 0", " ")
+        elif pc["unseen"] == 0:
+            projection["finish"] = "now"
     return {
+        "daily": daily, "plan": plan, "projection": projection,
         "today": {"answered": answered_today, "goal": cfg["daily_questions"]},
         "pacing": pc,
         "goal_rate": cfg["goal_rate"],
