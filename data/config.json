@@ -1,6 +1,7 @@
 {
   "daily_questions": 10,
   "shuffle_choices": true,
+  "new_per_day_goal": 20,
   "exam_date": "2027-05-21",
   "ready_by": "2027-05-14",
   "first_pass_days_before_ready": 21,

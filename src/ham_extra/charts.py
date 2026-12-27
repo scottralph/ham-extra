@@ -167,8 +167,10 @@ def render(rep: dict) -> str:
     if plan:
         svg, pts, geo = _seen_chart(daily, plan, rep.get("projection"))
         proj = rep.get("projection")
+        goal_new = rep["today"].get("new_goal")
         sub = (f'At your recent pace of {proj["rate"]} new a day, the first pass would finish about {html.escape(proj["finish"])}. '
-               f'The plan finishes {_fmt(_d(plan["end"]))}.') if proj and proj.get("finish") else \
+               f'The plan finishes {_fmt(_d(plan["end"]))}.'
+               + (f' At your goal of {goal_new} new a day: {html.escape(proj["goal_finish"])}.' if proj.get("goal_finish") else "")) if proj and proj.get("finish") else \
             f'Plan: every question seen once by {_fmt(_d(plan["end"]))}. No recent new questions to project a pace from.'
         parts.append(
             f'<div class="viz" id="viz-seen" data-pts="{html.escape(json.dumps(pts))}" data-geo="{html.escape(json.dumps(geo))}">'

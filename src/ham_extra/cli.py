@@ -86,7 +86,7 @@ def main(argv=None):
         st = progress.state(attempts)
         pace = report.pacing(cfg, len(pool), len(st), attempts, progress.now())
         ids = selector.pick(pool, st, n, random.Random(args.seed), subelement=args.subelement, calc=args.calc,
-                            min_new=pace["new_per_study_day_needed"] * n / cfg["daily_questions"]
+                            min_new=max(pace["new_per_study_day_needed"], cfg.get("new_per_day_goal") or 0) * n / cfg["daily_questions"]
                             if pace and not args.subelement else 0)
         out = []
         for i in ids:

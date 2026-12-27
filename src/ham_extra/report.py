@@ -95,6 +95,7 @@ def build(pool: Pool, attempts: list, st: dict, at=None, cfg: dict = None):
     first_seen = {}
     for a in attempts:
         first_seen.setdefault(a["id"], dt.datetime.fromisoformat(a["ts"]))
+    new_today = sum(1 for t in first_seen.values() if t.astimezone().date() == today)
     pc = pacing(cfg, len(pool), len(st), attempts, at)
     if pc:
         pc["new_per_day_last_7"] = round(sum(1 for t in first_seen.values() if t >= week_ago) / 7, 1)
@@ -106,9 +107,13 @@ def build(pool: Pool, attempts: list, st: dict, at=None, cfg: dict = None):
             projection["finish"] = f"{today + dt.timedelta(days=math.ceil(pc['unseen'] / rate)):%b %d}".replace(" 0", " ")
         elif pc["unseen"] == 0:
             projection["finish"] = "now"
+        goal = cfg.get("new_per_day_goal")
+        if goal and pc["unseen"] > 0:
+            projection["goal_finish"] = f"{today + dt.timedelta(days=math.ceil(pc['unseen'] / goal)):%b %d}".replace(" 0", " ")
     return {
         "daily": daily, "plan": plan, "projection": projection,
-        "today": {"answered": answered_today, "goal": cfg["daily_questions"]},
+        "today": {"answered": answered_today, "goal": cfg["daily_questions"], "new": new_today,
+                  "new_goal": cfg.get("new_per_day_goal")},
         "pacing": pc,
         "goal_rate": cfg["goal_rate"],
         "exam_history": exam_history(formula + attempts, PASS_SCORE),

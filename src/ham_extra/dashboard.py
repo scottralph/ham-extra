@@ -51,6 +51,9 @@ def render(rep: dict) -> str:
     exams = ("<div class=\"panel\"><b>Mock exams:</b> " + "; ".join(
         f'{e["date"]} {e["correct"]}/{e["answered"]} {"pass" if e["passed"] else "not yet"}' for e in eh) + "</div>") if eh else ""
     pace_charts = charts.render(rep)
+    t = rep["today"]
+    new_today = (f'<span>New today <b>{t["new"]}/{t["new_goal"]}</b></span>' if t.get("new_goal")
+                 else f'<span>New today <b>{t["new"]}</b></span>')
     missed = ", ".join(rep["missed_recently"]) or "none"
     w = rep["last_7_days"]
     wk = "–" if w["accuracy"] is None else f'{round(100 * w["accuracy"])}%'
@@ -84,7 +87,7 @@ th[scope=row] span{{color:var(--mut);font-weight:400}} .barcell{{width:22%;min-w
   <div class="sub" style="margin:0">Pass: <b>{rep["pass_score"]}</b><br>Goal: <b>{round(goal * total_q)}</b></div>
 </div>
 <div class="stats"><span>Seen <b>{rep["seen"]}/{rep["total_questions"]}</b></span><span>Mastered <b>{rep["mastered"]}</b></span>
-<span>Today <b>{rep["today"]["answered"]}/{rep["today"]["goal"]}</b></span><span>Due now <b>{rep["due_now"]}</b></span><span>Study days <b>{rep["study_days"]}</b></span>
+<span>Today <b>{rep["today"]["answered"]}/{rep["today"]["goal"]}</b></span>{new_today}<span>Due now <b>{rep["due_now"]}</b></span><span>Study days <b>{rep["study_days"]}</b></span>
 <span>Last 7 days <b>{w["attempts"]}</b> answers, <b>{wk}</b> correct</span><span>Missed recently: <b>{html.escape(missed)}</b></span></div>
 {pace}{exams}
 {pace_charts}

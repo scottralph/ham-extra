@@ -137,7 +137,7 @@ def test_today_progress(tmp_path):
     progress.record("E1A01", "A", True, path=path)
     att = progress.load(path)
     r = report.build(pool, att, progress.state(att), cfg={"daily_questions": 10, "goal_rate": 0.9, "ready_by": None})
-    assert r["today"] == {"answered": 1, "goal": 10} and r["pacing"] is None
+    assert r["today"] == {"answered": 1, "goal": 10, "new": 1, "new_goal": None} and r["pacing"] is None
 
 
 def test_unsure_flag(tmp_path):
